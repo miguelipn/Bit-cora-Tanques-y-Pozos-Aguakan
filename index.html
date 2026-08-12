@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0b3d4c">
+<title>Bitácora de Anomalías — Aguakan</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root{
+  --azul-profundo:#0b3d4c;
+  --azul-agua:#1a7a8c;
+  --ambar:#e8912d;
+  --rojo:#c0392b;
+  --verde:#2e8b57;
+  --gris-claro:#f4f7f8;
+  --gris-borde:#d8e2e4;
+  --texto:#1c2b2e;
+  --texto-suave:#5c7176;
+  --blanco:#ffffff;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{
+  font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+  background:var(--gris-claro);
+  color:var(--texto);
+  padding-bottom:80px;
+}
+header{
+  background:linear-gradient(135deg,var(--azul-profundo),var(--azul-agua));
+  color:#fff;
+  padding:18px 20px 22px;
+  position:sticky;top:0;z-index:50;
+  box-shadow:0 2px 10px rgba(0,0,0,.15);
+}
+header h1{font-size:1.15rem;font-weight:700;letter-spacing:.3px;}
+header p{font-size:.75rem;opacity:.85;margin-top:2px;}
+.tabs{
+  display:flex;background:#fff;border-bottom:1px solid var(--gris-borde);
+  position:sticky;top:64px;z-index:49;
+}
+.tab{
+  flex:1;text-align:center;padding:12px 6px;font-size:.8rem;font-weight:600;
+  color:var(--texto-suave);border-bottom:3px solid transparent;cursor:pointer;
+}
+.tab.active{color:var(--azul-profundo);border-bottom-color:var(--ambar);}
+main{padding:16px;max-width:640px;margin:0 auto;}
+.view{display:none;}
+.view.active{display:block;}
+
+.card{
+  background:#fff;border:1px solid var(--gris-borde);border-radius:12px;
+  padding:16px;margin-bottom:14px;
+}
+label{display:block;font-size:.78rem;font-weight:600;color:var(--texto-suave);margin:12px 0 5px;text-transform:uppercase;letter-spacing:.4px;}
+label:first-child{margin-top:0;}
+select,input[type=text],textarea{
+  width:100%;padding:11px 12px;border:1.5px solid var(--gris-borde);border-radius:8px;
+  font-size:.95rem;background:#fff;color:var(--texto);
+}
+textarea{resize:vertical;min-height:70px;}
+select:focus,input:focus,textarea:focus{outline:none;border-color:var(--azul-agua);}
+
+.severidad-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;}
+.sev-btn{
+  padding:10px 4px;border-radius:8px;border:1.5px solid var(--gris-borde);background:#fff;
+  font-size:.72rem;font-weight:700;cursor:pointer;text-align:center;color:var(--texto-suave);
+}
+.sev-btn[data-sev="Baja"].active{background:var(--verde);color:#fff;border-color:var(--verde);}
+.sev-btn[data-sev="Media"].active{background:var(--ambar);color:#fff;border-color:var(--ambar);}
+.sev-btn[data-sev="Alta"].active{background:#e0622a;color:#fff;border-color:#e0622a;}
+.sev-btn[data-sev="Crítica"].active{background:var(--rojo);color:#fff;border-color:var(--rojo);}
+
+.area-box{
+  background:#eef7f5;border:1.5px dashed var(--azul-agua);border-radius:10px;padding:12px;margin-top:10px;
+}
+.area-box .lbl{font-size:.72rem;font-weight:700;color:var(--azul-agua);text-transform:uppercase;}
+.area-box select{margin-top:6px;border-color:var(--azul-agua);font-weight:600;}
+
+.foto-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;}
+.foto-thumb{width:70px;height:70px;border-radius:8px;object-fit:cover;border:1.5px solid var(--gris-borde);}
+.btn-foto{
+  width:70px;height:70px;border:1.5px dashed var(--azul-agua);border-radius:8px;
+  display:flex;align-items:center;justify-content:center;font-size:1.4rem;color:var(--azul-agua);
+  background:#fff;cursor:pointer;
+}
+.gps-info{font-size:.78rem;color:var(--texto-suave);margin-top:6px;}
+
+.btn-primary{
+  width:100%;padding:14px;background:var(--azul-profundo);color:#fff;border:none;border-radius:10px;
+  font-size:.95rem;font-weight:700;margin-top:18px;cursor:pointer;
+}
+.btn-primary:active{background:var(--azul-agua);}
+.btn-primary:disabled{background:#a9b6b9;}
+
+.filtros{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px;}
+.filtro-chip{
+  padding:7px 14px;border-radius:20px;border:1.5px solid var(--gris-borde);background:#fff;
+  font-size:.78rem;font-weight:600;white-space:nowrap;cursor:pointer;color:var(--texto-suave);
+}
+.filtro-chip.active{background:var(--azul-profundo);color:#fff;border-color:var(--azul-profundo);}
+
+/* ===== FIRMA ===== */
+#firma-overlay{
+  display:none;position:fixed;inset:0;background:rgba(11,61,76,.85);z-index:200;
+  align-items:center;justify-content:center;padding:16px;
+}
+#firma-overlay.show{display:flex;}
+.firma-modal{background:#fff;border-radius:14px;padding:18px;max-width:480px;width:100%;}
+.firma-modal h3{font-size:1rem;color:var(--azul-profundo);margin-bottom:4px;}
+.firma-modal p{font-size:.78rem;color:var(--texto-suave);margin-bottom:12px;}
+#firma-canvas{
+  width:100%;height:180px;border:1.5px dashed var(--azul-agua);border-radius:10px;background:#fafcfc;touch-action:none;
+}
+.firma-actions{display:flex;gap:8px;margin-top:12px;}
+.firma-actions button{
+  flex:1;padding:11px;border-radius:9px;font-size:.85rem;font-weight:700;border:none;cursor:pointer;
+}
+#btn-firma-limpiar{background:#fff;border:1.5px solid var(--gris-borde);color:var(--texto-suave);}
+#btn-firma-confirmar{background:var(--azul-profundo);color:#fff;}
+#btn-firma-cancelar{background:none;color:var(--texto-suave);font-size:.78rem;text-decoration:underline;margin-top:10px;border:none;width:100%;padding:6px;cursor:pointer;}
+
+/* ===== LOGIN ===== */
+#login-overlay{
+  display:none;position:fixed;inset:0;background:linear-gradient(135deg,var(--azul-profundo),var(--azul-agua));
+  z-index:300;align-items:center;justify-content:center;padding:20px;
+}
+.login-card{background:#fff;border-radius:16px;padding:28px 24px;max-width:380px;width:100%;text-align:center;}
+.login-card img{width:64px;height:64px;border-radius:12px;margin-bottom:10px;}
+.login-card h2{font-size:1.15rem;color:var(--azul-profundo);margin-bottom:4px;}
+.login-card p{font-size:.8rem;color:var(--texto-suave);margin-bottom:20px;}
+.login-card label{text-align:left;}
+.login-card select,.login-card input{margin-bottom:4px;}
+#login-error{color:var(--rojo);font-size:.78rem;margin-top:8px;min-height:16px;}
+.btn-login{
+  width:100%;padding:13px;background:var(--azul-profundo);color:#fff;border:none;border-radius:9px;
+  font-size:.9rem;font-weight:700;margin-top:16px;cursor:pointer;
+}
+.btn-login:disabled{background:#a9b6b9;}
+
+/* ===== BARRA DE SESIÓN ===== */
+.sesion-bar{
+  display:flex;justify-content:space-between;align-items:center;padding:8px 16px;background:#eef7f5;
+  font-size:.75rem;color:var(--azul-profundo);border-bottom:1px solid var(--gris-borde);
+}
+.sesion-bar b{font-weight:700;}
+.sesion-bar button{background:none;border:none;color:var(--texto-suave);font-size:.72rem;text-decoration:underline;cursor:pointer;}
+
+/* ===== INSPECCIÓN COMPLETA ===== */
+.insp-seccion-titulo{
+  background:var(--azul-agua);color:#fff;font-size:.78rem;font-weight:700;padding:8px 14px;
+  border-radius:8px;margin:16px 0 8px;text-transform:uppercase;letter-spacing:.3px;
+}
+.insp-seccion-titulo:first-child{margin-top:0;}
+.insp-item{background:#fff;border:1px solid var(--gris-borde);border-radius:10px;padding:12px;margin-bottom:8px;}
+.insp-item-concepto{font-size:.88rem;font-weight:600;margin-bottom:8px;}
+.insp-cond-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;}
+.insp-cond-btn{
+  padding:9px 4px;border-radius:7px;border:1.5px solid var(--gris-borde);background:#fff;
+  font-size:.75rem;font-weight:700;cursor:pointer;text-align:center;color:var(--texto-suave);
+}
+.insp-cond-btn[data-cond="Buena"].active{background:var(--verde);color:#fff;border-color:var(--verde);}
+.insp-cond-btn[data-cond="Regular"].active{background:var(--ambar);color:#fff;border-color:var(--ambar);}
+.insp-cond-btn[data-cond="Mala"].active{background:var(--rojo);color:#fff;border-color:var(--rojo);}
+.insp-item-obs{
+  width:100%;margin-top:8px;padding:8px 10px;border:1.5px solid var(--gris-borde);border-radius:7px;
+  font-size:.82rem;min-height:40px;display:none;
+}
+.insp-item-obs.visible{display:block;}
+.insp-item-foto-btn{
+  margin-top:8px;font-size:.72rem;color:var(--azul-agua);background:none;border:none;
+  text-decoration:underline;cursor:pointer;padding:0;
+}
+.insp-progreso{font-size:.75rem;color:var(--texto-suave);text-align:center;margin-bottom:10px;}
+
+.anom-card{border-left:5px solid var(--gris-borde);}
+.anom-card.sev-Baja{border-left-color:var(--verde);}
+.anom-card.sev-Media{border-left-color:var(--ambar);}
+.anom-card.sev-Alta{border-left-color:#e0622a;}
+.anom-card.sev-Crítica{border-left-color:var(--rojo);}
+.anom-top{display:flex;justify-content:space-between;align-items:flex-start;}
+.anom-top h3{font-size:.95rem;}
+.anom-top .fecha{font-size:.7rem;color:var(--texto-suave);}
+.badge{display:inline-block;padding:3px 9px;border-radius:12px;font-size:.68rem;font-weight:700;margin-top:6px;}
+.badge.Abierto{background:#fdecea;color:var(--rojo);}
+.badge.Pendiente\.Vo\.Bo\.{background:#fef3e2;color:var(--ambar);}
+.badge.En.atención{background:#fef3e2;color:var(--ambar);}
+.badge.Cerrado{background:#e8f5ea;color:var(--verde);}
+.badge.Revisada{background:#e8f5ea;color:var(--verde);}
+.anom-desc{font-size:.85rem;color:var(--texto);margin-top:8px;line-height:1.4;}
+.anom-meta{font-size:.75rem;color:var(--texto-suave);margin-top:8px;}
+.anom-area{font-size:.75rem;font-weight:700;color:var(--azul-agua);margin-top:4px;}
+.anom-actions{display:flex;gap:8px;margin-top:10px;}
+.anom-actions button{
+  flex:1;padding:8px;font-size:.75rem;font-weight:700;border-radius:7px;border:1.5px solid var(--gris-borde);
+  background:#fff;cursor:pointer;
+}
+.empty-state{text-align:center;padding:40px 20px;color:var(--texto-suave);}
+.toast{
+  position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
+  background:var(--texto);color:#fff;padding:12px 20px;border-radius:8px;font-size:.85rem;
+  opacity:0;transition:opacity .3s;pointer-events:none;z-index:100;max-width:90%;text-align:center;
+}
+.toast.show{opacity:1;}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>💧 Bitácora de Anomalías</h1>
+  <p>Operación Hidráulica · Aguakan</p>
+</header>
+
+<div class="sesion-bar" id="sesion-bar">
+  <span>Hola, <b id="sesion-nombre"></b> · <span id="sesion-rol"></span></span>
+  <span>
+    <a href="admin.html" target="_blank" id="link-admin" style="display:none;color:var(--azul-profundo);font-size:.72rem;font-weight:700;text-decoration:underline;margin-right:12px;">⚙️ Administración</a>
+    <button id="btn-logout">Cerrar sesión</button>
+  </span>
+</div>
+
+<div class="tabs">
+  <div class="tab active" data-view="captura">Reportar</div>
+  <div class="tab" data-view="inspeccion">Inspección</div>
+  <div class="tab" data-view="dashboard">Bitácora</div>
+</div>
+
+<main>
+
+  <!-- ===== VISTA CAPTURA ===== -->
+  <div class="view active" id="view-captura">
+    <div class="card">
+      <label>Supervisor</label>
+      <input type="text" id="f-supervisor" readonly style="background:#f4f7f8;color:var(--texto-suave);">
+
+      <label>Tanque / Cárcamo</label>
+      <select id="f-tanque"><option value="">Cargando…</option></select>
+
+      <label>Categoría</label>
+      <select id="f-categoria"><option value="">Selecciona…</option></select>
+
+      <label>Tipo de anomalía</label>
+      <select id="f-tipo"><option value="">Selecciona primero la categoría</option></select>
+
+      <div class="area-box" id="area-box" style="display:none;">
+        <div class="lbl">Área responsable sugerida</div>
+        <select id="f-area"></select>
+      </div>
+
+      <label>Severidad</label>
+      <div class="severidad-grid" id="sev-grid">
+        <div class="sev-btn" data-sev="Baja">Baja</div>
+        <div class="sev-btn" data-sev="Media">Media</div>
+        <div class="sev-btn" data-sev="Alta">Alta</div>
+        <div class="sev-btn" data-sev="Crítica">Crítica</div>
+      </div>
+
+      <label>Descripción</label>
+      <textarea id="f-descripcion" placeholder="Describe brevemente lo observado…"></textarea>
+
+      <label>Fotografías</label>
+      <div class="foto-row" id="foto-row">
+        <div class="btn-foto" id="btn-add-foto">＋</div>
+      </div>
+      <input type="file" id="f-foto-input" accept="image/*" capture="environment" multiple style="display:none;">
+
+      <label>Ubicación GPS</label>
+      <div class="gps-info" id="gps-info">Obteniendo ubicación…</div>
+
+      <button class="btn-primary" id="btn-enviar">Registrar anomalía</button>
+    </div>
+  </div>
+
+  <!-- ===== VISTA INSPECCIÓN COMPLETA ===== -->
+  <div class="view" id="view-inspeccion">
+    <div class="card">
+      <label>Tanque o pozo a inspeccionar</label>
+      <select id="insp-tanque"><option value="">Cargando…</option></select>
+    </div>
+    <div id="insp-checklist"></div>
+    <button class="btn-primary" id="btn-enviar-inspeccion">Enviar inspección</button>
+  </div>
+
+  <!-- ===== VISTA DASHBOARD ===== -->
+  <div class="view" id="view-dashboard">
+    <div class="filtros" id="dash-subtabs">
+      <div class="filtro-chip active" data-sub="anomalias">Anomalías</div>
+      <div class="filtro-chip" data-sub="inspecciones">Inspecciones</div>
+    </div>
+    <div id="dash-anomalias">
+    <div class="filtros">
+      <div class="filtro-chip active" data-estatus="Todos">Todos</div>
+      <div class="filtro-chip" data-estatus="Pendiente Vo.Bo.">Pend. Vo.Bo.</div>
+      <div class="filtro-chip" data-estatus="Abierto">Abiertos</div>
+      <div class="filtro-chip" data-estatus="En atención">En atención</div>
+      <div class="filtro-chip" data-estatus="Cerrado">Cerrados</div>
+    </div>
+    <div id="lista-anomalias"></div>
+    </div>
+    <div id="dash-inspecciones" style="display:none;">
+      <div class="filtros">
+        <div class="filtro-chip active" data-estatus-insp="Todos">Todos</div>
+        <div class="filtro-chip" data-estatus-insp="Pendiente Vo.Bo.">Pend. Vo.Bo.</div>
+        <div class="filtro-chip" data-estatus-insp="Revisada">Revisadas</div>
+      </div>
+      <div id="lista-inspecciones"></div>
+    </div>
+  </div>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<div id="login-overlay">
+  <div class="login-card">
+    <img src="icon-192.png" alt="Aguakan" onerror="this.style.display='none'">
+    <h2>Bitácora de Tanques</h2>
+    <p>Inicia sesión para continuar</p>
+
+    <label>Tu nombre</label>
+    <select id="login-nombre"><option value="">Cargando usuarios…</option></select>
+
+    <label>PIN</label>
+    <input type="text" id="login-pin" inputmode="numeric" maxlength="4" placeholder="••••" style="text-align:center;letter-spacing:6px;font-size:1.1rem;">
+
+    <button class="btn-login" id="btn-login">Entrar</button>
+    <div id="login-error"></div>
+  </div>
+</div>
+
+<div id="firma-overlay">
+  <div class="firma-modal">
+    <h3 id="firma-titulo">Firma del supervisor</h3>
+    <p id="firma-subtitulo">Firma en el recuadro para confirmar y enviar el reporte.</p>
+    <canvas id="firma-canvas"></canvas>
+    <div class="firma-actions">
+      <button id="btn-firma-limpiar">Limpiar</button>
+      <button id="btn-firma-confirmar">Confirmar firma</button>
+    </div>
+    <button id="btn-firma-cancelar">Cancelar</button>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
